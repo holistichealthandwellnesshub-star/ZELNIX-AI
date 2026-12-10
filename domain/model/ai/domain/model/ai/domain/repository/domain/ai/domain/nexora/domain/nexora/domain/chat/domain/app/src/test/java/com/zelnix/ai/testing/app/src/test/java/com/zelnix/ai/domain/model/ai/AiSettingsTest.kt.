@@ -1,0 +1,41 @@
+package com.zelnix.ai.domain.model.ai
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AiSettingsTest {
+
+    @Test
+    fun modelFallsBackToTheSuggestedModel() {
+        val settings = AiSettings()
+        assertEquals(AiProviderId.OPENAI.suggestedModel, settings.modelFor(AiProviderId.OPENAI))
+    }
+
+    @Test
+    fun customModelWinsAndBlankIsIgnored() {
+        val settings = AiSettings(
+            models = mapOf(AiProviderId.GEMINI to "gemini-x", AiProviderId.OPENAI to "  ")
+        )
+        assertEquals("gemini-x", settings.modelFor(AiProviderId.GEMINI))
+        assertEquals(AiProviderId.OPENAI.suggestedModel, settings.modelFor(AiProviderId.OPENAI))
+    }
+
+    @Test
+    fun otherProvidersExcludesTheSelectedOne() {
+        val settings = AiSettings(selectedProvider = AiProviderId.GEMINI)
+        assertEquals(listOf(AiProviderId.OPENAI), settings.otherProviders())
+    }
+
+    @Test
+    fun modelNameValidation() {
+        assertTrue(ModelNames.isValid("gpt-4o"))
+        assertTrue(ModelNames.isValid("models/gemini-x"))
+        assertFalse(ModelNames.isValid(""))
+        assertFalse(ModelNames.isValid("gpt 4"))
+        assertFalse(ModelNames.isValid("a\nb"))
+        assertFalse(ModelNames.isValid("x".repeat(ModelNames.MAX_LENGTH + 1)))
+        assertTrue(ModelNames.isValid("x".repeat(ModelNames.MAX_LENGTH)))
+    }
+}
