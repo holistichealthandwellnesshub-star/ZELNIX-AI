@@ -6,7 +6,6 @@ import com.zelnix.ai.domain.model.ai.AiProviderId
 import com.zelnix.ai.domain.model.ai.AiRequest
 import com.zelnix.ai.domain.model.ai.AiResponse
 import com.zelnix.ai.domain.model.ai.AiResult
-import com.zelnix.ai.domain.model.ai.AiRole
 import com.zelnix.ai.domain.model.ai.AiSettings
 import com.zelnix.ai.domain.model.chat.ChatMessage
 import com.zelnix.ai.domain.model.chat.ChatRole
@@ -19,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** Small deterministic provider fake shared by JVM tests. */
+/** Deterministic provider fake shared by JVM tests. */
 class FakeAiClient(
     override val id: AiProviderId,
     initialResult: AiResult<AiResponse>
@@ -29,16 +28,21 @@ class FakeAiClient(
         private set
     var lastRequest: AiRequest? = null
         private set
+    var lastKey: String? = null
+        private set
     var listedModels: List<String> = listOf("model-a")
 
     override suspend fun generate(apiKey: String, request: AiRequest): AiResult<AiResponse> {
         calls += 1
+        lastKey = apiKey
         lastRequest = request
         return result
     }
 
-    override suspend fun listModels(apiKey: String): AiResult<List<String>> =
-        AiResult.Success(listedModels)
+    override suspend fun listModels(apiKey: String): AiResult<List<String>> {
+        lastKey = apiKey
+        return AiResult.Success(listedModels)
+    }
 }
 
 fun okResponse(
@@ -101,7 +105,10 @@ class FakeChatRepository : ChatRepository {
     override fun observeChats(query: String): Flow<List<ChatSession>> =
         chats.map { list ->
             if (query.isBlank()) list
-            else list.filter { it.title.contains(query, ignoreCase = true) }
+            else list.filter { session ->
+                session.title.contains(query, ignoreCase = true) ||
+                    messagesOf(session.id).any { it.content.contains(query, ignoreCase = true) }
+            }
         }
 
     override fun observeMessages(chatId: Long): Flow<List<ChatMessage>> =
@@ -114,8 +121,9 @@ class FakeChatRepository : ChatRepository {
         if (failAllWrites) return DataResult.Failed("Test storage failure")
         val id = nextChatId++
         val now = clock++
-        chats.value = listOf(ChatSession(id, title?.takeIf { it.isNotBlank() } ?: "New chat", now, now)) +
-            chats.value
+        chats.value = listOf(
+            ChatSession(id, title?.takeIf { it.isNotBlank() } ?: "New chat", now, now)
+        ) + chats.value
         messages.value = messages.value + (id to emptyList())
         return DataResult.Ok(id)
     }
