@@ -134,7 +134,10 @@ class AssistantVoiceViewModel(
     /** Stops the active listening or speaking operation. */
     fun stopVoice() {
         val current = mutableState.value.voiceState
-        if (current == VoiceState.LISTENING || current == VoiceState.THINKING) {
+        if (current == VoiceState.LISTENING ||
+            current == VoiceState.THINKING ||
+            current == VoiceState.SPEAKING
+        ) {
             listenJob?.cancel()
             listenJob = null
         }
