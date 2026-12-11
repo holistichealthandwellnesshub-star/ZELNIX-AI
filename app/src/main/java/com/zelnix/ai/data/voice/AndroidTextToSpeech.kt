@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
     private val appContext = context.applicationContext
     private val initLock = Mutex()
+    private val speakLock = Mutex()
     @Volatile private var engine: TextToSpeech? = null
 
     override suspend fun isAvailable(): Boolean = engine() != null
@@ -28,27 +29,27 @@ class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
         text: String,
         languageTag: String?,
         rate: Float
-    ): VoiceResult<Unit> {
-        if (text.isBlank()) return VoiceResult.Success(Unit)
-        val tts = engine() ?: return VoiceResult.Failure(VoiceError.TtsUnavailable)
+    ): VoiceResult<Unit> = speakLock.withLock {
+        if (text.isBlank()) return@withLock VoiceResult.Success(Unit)
+        val tts = engine() ?: return@withLock VoiceResult.Failure(VoiceError.TtsUnavailable)
 
         if (languageTag != null) {
             val result = tts.setLanguage(Locale.forLanguageTag(languageTag))
             if (result == TextToSpeech.LANG_MISSING_DATA ||
                 result == TextToSpeech.LANG_NOT_SUPPORTED
             ) {
-                return VoiceResult.Failure(VoiceError.LanguageUnsupported(languageTag))
+                return@withLock VoiceResult.Failure(VoiceError.LanguageUnsupported(languageTag))
             }
         }
         tts.setSpeechRate(rate.coerceIn(MIN_RATE, MAX_RATE))
 
         val maxLen = (TextToSpeech.getMaxSpeechInputLength() - SAFETY_MARGIN).coerceAtLeast(100)
         val chunks = TextChunker.split(text, maxLen)
-        if (chunks.isEmpty()) return VoiceResult.Success(Unit)
+        if (chunks.isEmpty()) return@withLock VoiceResult.Success(Unit)
 
-        return suspendCancellableCoroutine { continuation ->
+        suspendCancellableCoroutine { continuation ->
             val base = UUID.randomUUID().toString()
-            val lastId = "$base-\${chunks.lastIndex}"
+            val lastId = base + "-" + chunks.lastIndex
 
             fun finish(result: VoiceResult<Unit>) {
                 if (continuation.isActive) continuation.resume(result)

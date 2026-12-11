@@ -25,7 +25,8 @@ sealed class VoiceError(val userMessage: String, val retryable: Boolean) {
         "There was a problem with the microphone. Check that no other app is using it.", true
     )
     data class LanguageUnsupported(val tag: String?) : VoiceError(
-        "This language\${tag?.let { " ($it)" } ?: ""} is not available for voice on this phone.", false
+        "This language" + (tag?.let { " ($it)" } ?: "") +
+            " is not available for voice on this phone.", false
     )
     data object TtsUnavailable : VoiceError(
         "No text-to-speech engine is available on this phone.", false
