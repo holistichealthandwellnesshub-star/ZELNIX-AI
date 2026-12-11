@@ -127,7 +127,7 @@ class AssistantVoiceViewModel(
                 )
             }
             try {
-                when (val heard = speechToText.listenOnce(languageTag = null) { partial ->
+                when (val heard = speechToText.listenOnce(languageTag = mutableState.value.voiceSettings.languageTag) { partial ->
                     mutableState.update {
                         it.copy(partialTranscript = partial)
                     }
@@ -219,7 +219,11 @@ class AssistantVoiceViewModel(
     }
 
     private suspend fun speakReply(text: String) {
-        when (val spoken = textToSpeech.speak(text, languageTag = null, rate = 1f)) {
+        when (val spoken = textToSpeech.speak(
+            text,
+            languageTag = mutableState.value.voiceSettings.languageTag,
+            rate = mutableState.value.voiceSettings.speechRate
+        )) {
             is VoiceResult.Success -> mutableState.update {
                 it.copy(voiceState = VoiceState.IDLE)
             }
