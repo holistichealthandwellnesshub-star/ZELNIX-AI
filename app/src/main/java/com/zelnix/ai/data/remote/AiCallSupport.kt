@@ -47,7 +47,7 @@ internal object AiErrorMapper {
         val clean = detail
             ?.let { sanitize(it, apiKey) }
             ?.takeIf { it.isNotBlank() }
-        val lower = clean?.lowercase().orEmpty()
+        val lower = detail?.lowercase().orEmpty()
         return when {
             "location is not supported" in lower -> AiError.BadRequest(provider, clean)
             httpCode == 401 || httpCode == 403 -> AiError.Unauthorized(provider)
