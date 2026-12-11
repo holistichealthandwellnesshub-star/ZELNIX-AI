@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.zelnix.ai.data.local.ZelnixDatabase
+import com.zelnix.ai.data.permission.AndroidPermissionChecker
 import com.zelnix.ai.data.remote.NetworkFactory
 import com.zelnix.ai.data.remote.gemini.GeminiClient
 import com.zelnix.ai.data.remote.openai.OpenAiClient
@@ -14,15 +15,19 @@ import com.zelnix.ai.data.repository.RoomChatRepository
 import com.zelnix.ai.data.security.EncryptedSecretStore
 import com.zelnix.ai.data.security.SharedPreferencesStorage
 import com.zelnix.ai.data.security.keystoreSecretCipher
+import com.zelnix.ai.data.voice.AndroidSpeechToText
+import com.zelnix.ai.data.voice.AndroidTextToSpeech
 import com.zelnix.ai.domain.ai.AiRouter
 import com.zelnix.ai.domain.chat.ChatEngine
+import com.zelnix.ai.domain.permission.PermissionChecker
 import com.zelnix.ai.domain.repository.AiSettingsRepository
 import com.zelnix.ai.domain.repository.ChatRepository
 import com.zelnix.ai.domain.repository.SecretStore
+import com.zelnix.ai.domain.voice.SpeechToText
+import com.zelnix.ai.domain.voice.TextToSpeechPort
 
 /** Manual dependency container (composition root). */
 class AppContainer(context: Context) {
-
     private val appContext = context.applicationContext
 
     val secretStore: SecretStore by lazy {
@@ -57,4 +62,9 @@ class AppContainer(context: Context) {
     }
 
     val chatEngine: ChatEngine by lazy { ChatEngine(chatRepository, aiRouter) }
+
+    // Phase 3 voice foundations
+    val permissionChecker: PermissionChecker by lazy { AndroidPermissionChecker(appContext) }
+    val speechToText: SpeechToText by lazy { AndroidSpeechToText(appContext) }
+    val textToSpeech: TextToSpeechPort by lazy { AndroidTextToSpeech(appContext) }
 }
