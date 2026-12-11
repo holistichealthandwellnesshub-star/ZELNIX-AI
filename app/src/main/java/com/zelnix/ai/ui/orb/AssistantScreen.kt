@@ -155,6 +155,13 @@ fun AssistantScreen(
                 color = ZelnixColors.TextSecondary
             )
         }
+        Spacer(modifier = Modifier.height(ZelnixSpacing.L))
+        VoiceSettingsPanel(
+            settings = state.voiceSettings,
+            message = state.settingsMessage,
+            onSave = voiceViewModel::saveVoiceSettings
+        )
+
         Spacer(modifier = Modifier.height(ZelnixSpacing.XXL))
     }
 }
