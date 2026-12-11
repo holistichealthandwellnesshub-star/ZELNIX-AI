@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 /** Android built-in TTS. Only one speak call may be active at a time. */
 class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
     private val appContext = context.applicationContext
+    private val audioFocus = AndroidAudioFocus(appContext)
     private val initLock = Mutex()
     private val speakLock = Mutex()
     @Volatile private var engine: TextToSpeech? = null
@@ -31,6 +32,8 @@ class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
         rate: Float
     ): VoiceResult<Unit> = speakLock.withLock {
         if (text.isBlank()) return@withLock VoiceResult.Success(Unit)
+        if (!audioFocus.request()) return@withLock VoiceResult.Failure(VoiceError.TtsFailed)
+        try {
         val tts = engine() ?: return@withLock VoiceResult.Failure(VoiceError.TtsUnavailable)
 
         if (languageTag != null) {
@@ -86,6 +89,9 @@ class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
                     return@suspendCancellableCoroutine
                 }
             }
+        }
+        } finally {
+            audioFocus.abandon()
         }
     }
 
