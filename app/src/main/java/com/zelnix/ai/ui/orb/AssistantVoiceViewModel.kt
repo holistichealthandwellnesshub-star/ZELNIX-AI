@@ -13,6 +13,9 @@ import com.zelnix.ai.domain.voice.SpeechToText
 import com.zelnix.ai.domain.voice.TextToSpeechPort
 import com.zelnix.ai.domain.voice.VoiceError
 import com.zelnix.ai.domain.voice.VoiceResult
+import com.zelnix.ai.domain.voice.VoiceSettings
+import com.zelnix.ai.domain.voice.VoiceSettingsRepository
+import com.zelnix.ai.domain.voice.VoiceSettingsResult
 import com.zelnix.ai.domain.voice.VoiceState
 import com.zelnix.ai.zelnixApplication
 import kotlinx.coroutines.CancellationException
@@ -29,7 +32,9 @@ data class AssistantVoiceUiState(
     val transcript: String = "",
     val reply: String = "",
     val errorMessage: String? = null,
-    val chatId: Long? = null
+    val chatId: Long? = null,
+    val voiceSettings: VoiceSettings = VoiceSettings(),
+    val settingsMessage: String? = null
 ) {
     val isListening: Boolean get() = voiceState == VoiceState.LISTENING
     val isSpeaking: Boolean get() = voiceState == VoiceState.SPEAKING
@@ -49,13 +54,35 @@ class AssistantVoiceViewModel(
     private val chatEngine: ChatEngine,
     private val speechToText: SpeechToText,
     private val textToSpeech: TextToSpeechPort,
-    private val permissionChecker: PermissionChecker
+    private val permissionChecker: PermissionChecker,
+    private val voiceSettingsRepository: VoiceSettingsRepository
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(AssistantVoiceUiState())
     val uiState: StateFlow<AssistantVoiceUiState> = mutableState.asStateFlow()
 
     private var listenJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            voiceSettingsRepository.settings.collect { settings ->
+                mutableState.update { it.copy(voiceSettings = settings) }
+            }
+        }
+    }
+
+    fun saveVoiceSettings(settings: VoiceSettings) {
+        viewModelScope.launch {
+            when (val result = voiceSettingsRepository.save(settings)) {
+                VoiceSettingsResult.Saved -> mutableState.update {
+                    it.copy(settingsMessage = "Voice settings saved.")
+                }
+                is VoiceSettingsResult.Failed -> mutableState.update {
+                    it.copy(settingsMessage = result.message)
+                }
+            }
+        }
+    }
 
     fun onMicrophonePermissionResult(granted: Boolean) {
         if (granted) {
@@ -223,7 +250,8 @@ class AssistantVoiceViewModel(
                     chatEngine = container.chatEngine,
                     speechToText = container.speechToText,
                     textToSpeech = container.textToSpeech,
-                    permissionChecker = container.permissionChecker
+                    permissionChecker = container.permissionChecker,
+                    voiceSettingsRepository = container.voiceSettingsRepository
                 )
             }
         }
