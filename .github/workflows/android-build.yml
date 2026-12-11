@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - repair/phase2-normalization-v2
+      - phase3/batch2-voice-conversation
   pull_request:
     branches:
       - main
