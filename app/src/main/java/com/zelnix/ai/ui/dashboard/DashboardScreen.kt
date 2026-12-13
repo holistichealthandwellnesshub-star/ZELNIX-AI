@@ -90,6 +90,7 @@ fun DashboardScreen(
             Text(
                 text = "${state.implementedCount} implemented, " +
                     "${state.partialCount} partial, " +
+                    "${state.needsSetupCount} need setup, " +
                     "${state.plannedCount} planned of ${state.totalFeatures} feature systems.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ZelnixColors.TextSecondary,

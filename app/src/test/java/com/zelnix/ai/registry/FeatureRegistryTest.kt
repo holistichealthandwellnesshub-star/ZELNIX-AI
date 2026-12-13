@@ -46,10 +46,10 @@ class FeatureRegistryTest {
     }
 
     @Test
-    fun statusesMatchWhatIsBuiltAfterPhase2() {
-        assertEquals(listOf(1, 2, 3, 4, 5, 39, 40), idsWith(FeatureStatus.PARTIAL))
+    fun statusesMatchWhatIsBuiltAfterPhase3() {
+        assertEquals(listOf(1, 2, 3, 4, 5, 9, 10, 11, 12, 24, 25, 39, 40), idsWith(FeatureStatus.PARTIAL))
         assertEquals(listOf(13, 36), idsWith(FeatureStatus.REQUIRES_CONFIGURATION))
-        assertEquals(35, idsWith(FeatureStatus.PLANNED).size)
+        assertEquals(29, idsWith(FeatureStatus.PLANNED).size)
     }
 
     @Test
@@ -62,6 +62,22 @@ class FeatureRegistryTest {
         FeatureRegistry.all
             .filter { it.status != FeatureStatus.PLANNED }
             .forEach { assertTrue("Feature ${it.id} needs a note", !it.note.isNullOrBlank()) }
+    }
+
+    @Test
+    fun voiceFeaturesAdmitTheyAreUnverifiedAndNameTheirLimits() {
+        listOf(9, 10, 11, 12, 25).forEach { id ->
+            val note = FeatureRegistry.find(id)!!.note!!
+            assertTrue("Feature $id should say it is unverified", note.contains("Not yet verified"))
+            assertTrue("Feature $id should name a gap", note.contains("Not built") || note.contains("not a dedicated"))
+        }
+    }
+
+    @Test
+    fun theWakeWordFeatureDoesNotClaimToBeAnEngine() {
+        val note = FeatureRegistry.find(11)!!.note!!
+        assertTrue(note.contains("not a dedicated wake-word engine"))
+        assertEquals(FeatureStatus.PARTIAL, FeatureRegistry.find(11)!!.status)
     }
 
     @Test

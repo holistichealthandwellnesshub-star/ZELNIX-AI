@@ -8,6 +8,7 @@ import com.zelnix.ai.core.FeatureStatus
  * @property id Feature number from the master prompt (1 to 44).
  * @property phase Roadmap phase (1 to 12) in which the feature is built.
  * @property status Honest implementation status as of the current phase.
+ * @property note What works and what does not. Required for every feature that is not PLANNED.
  */
 data class FeatureDefinition(
     val id: Int,
@@ -15,5 +16,6 @@ data class FeatureDefinition(
     val summary: String,
     val group: FeatureGroup,
     val phase: Int,
-    val status: FeatureStatus
+    val status: FeatureStatus,
+    val note: String? = null
 )

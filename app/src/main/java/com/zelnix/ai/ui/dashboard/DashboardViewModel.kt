@@ -13,6 +13,7 @@ data class DashboardUiState(
     val totalFeatures: Int,
     val implementedCount: Int,
     val partialCount: Int,
+    val needsSetupCount: Int,
     val plannedCount: Int
 )
 
@@ -32,6 +33,11 @@ class DashboardViewModel : ViewModel() {
             totalFeatures = all.size,
             implementedCount = all.count { it.status == FeatureStatus.IMPLEMENTED },
             partialCount = all.count { it.status == FeatureStatus.PARTIAL },
+            needsSetupCount = all.count {
+                it.status == FeatureStatus.REQUIRES_CONFIGURATION ||
+                    it.status == FeatureStatus.REQUIRES_PERMISSION ||
+                    it.status == FeatureStatus.EXTERNAL_DEPENDENCY
+            },
             plannedCount = all.count { it.status == FeatureStatus.PLANNED }
         )
     }

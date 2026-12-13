@@ -11,8 +11,13 @@ class DashboardViewModelTest {
         val state = DashboardViewModel().uiState.value
         assertEquals(44, state.totalFeatures)
         assertEquals(0, state.implementedCount)
-        assertEquals(3, state.partialCount)
-        assertEquals(41, state.plannedCount)
+        assertEquals(13, state.partialCount)
+        assertEquals(2, state.needsSetupCount)
+        assertEquals(29, state.plannedCount)
+        assertEquals(
+            state.totalFeatures,
+            state.implementedCount + state.partialCount + state.needsSetupCount + state.plannedCount
+        )
     }
 
     @Test
