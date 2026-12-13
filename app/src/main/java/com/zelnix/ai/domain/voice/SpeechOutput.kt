@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -41,18 +43,20 @@ class SpeechOutput(
     private val cloudChunkChars: Int = DEFAULT_CLOUD_CHUNK_CHARS
 ) {
     private val stopRequested = AtomicBoolean(false)
+    private val speakMutex = Mutex()
 
-    suspend fun speak(text: String): VoiceResult<SpokenResult> {
+    /** Only one utterance may own the shared player, TTS engine, and stop flag at a time. */
+    suspend fun speak(text: String): VoiceResult<SpokenResult> = speakMutex.withLock {
         val clean = text.trim()
-        if (clean.isEmpty()) return VoiceResult.Failure(VoiceError.NothingToSpeak)
+        if (clean.isEmpty()) return@withLock VoiceResult.Failure(VoiceError.NothingToSpeak)
 
         val current = settings.settings.first()
         stopRequested.set(false)
         if (!focus.acquire(onLost = { stop() })) {
-            return VoiceResult.Failure(VoiceError.AudioFocusDenied)
+            return@withLock VoiceResult.Failure(VoiceError.AudioFocusDenied)
         }
         try {
-            return when (current.provider) {
+            when (current.provider) {
                 VoiceProviderId.ELEVENLABS -> speakWithCloud(clean, current)
                 VoiceProviderId.ANDROID_TTS -> speakLocal(clean, current, null, null)
             }
