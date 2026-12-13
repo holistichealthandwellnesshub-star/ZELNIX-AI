@@ -1,8 +1,0 @@
-        composable(Routes.DASHBOARD) {
-            DashboardScreen(
-                onOpenSettings = { navController.openRoute(Routes.SETTINGS) },
-                onOpenFeature = { navController.openRoute(Routes.destinationForFeature(it)) },
-                onOpenAssistant = { navController.openRoute(Routes.ASSISTANT) },
-                onOpenAiSettings = { navController.openRoute(Routes.AI_SETTINGS) }
-            )
-        }

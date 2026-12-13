@@ -1,9 +1,0 @@
-        FeatureInfoLinks(featureIds = listOf(36, 5), onOpen = onOpenFeatureInfo)
-
-               ZelnixButton(
-            text = "Status and scope",
-            onClick = onOpenFeatureInfo,
-            style = ZelnixButtonStyle.Secondary,
-            modifier = Modifier.fillMaxWidth()
-        )
-                       FeatureInfoLinks(featureIds = listOf(36, 5), onOpen = onOpenFeatureInfo)

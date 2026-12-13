@@ -1,1 +1,0 @@
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopIfActive() }

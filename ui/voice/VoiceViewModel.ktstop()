@@ -1,4 +1,0 @@
-    /** Called when the screen is covered or the app goes to the background: voice must not keep the microphone. */
-    fun stopIfActive() {
-        if (job?.isActive == true) stop()
-    }

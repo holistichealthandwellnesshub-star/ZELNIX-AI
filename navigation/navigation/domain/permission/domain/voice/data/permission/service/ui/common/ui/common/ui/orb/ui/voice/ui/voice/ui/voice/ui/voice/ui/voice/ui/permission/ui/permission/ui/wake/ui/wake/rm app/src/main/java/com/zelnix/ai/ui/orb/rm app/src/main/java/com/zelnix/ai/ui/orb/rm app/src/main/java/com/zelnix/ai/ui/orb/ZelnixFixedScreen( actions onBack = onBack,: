@@ -1,9 +1,0 @@
-        actions = {
-            IconButton(onClick = { onOpenVoice(state.chatId) }) {
-                Icon(
-                    imageVector = Icons.Filled.Mic,
-                    contentDescription = "Talk with voice",
-                    tint = ZelnixColors.Mint
-                )
-            }
-        },
