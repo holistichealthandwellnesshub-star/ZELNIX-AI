@@ -82,7 +82,15 @@ class AndroidSpeechToText(context: Context) : SpeechToText {
                         }
                     }
                 }
-                recognizer.startListening(buildIntent(languageTag))
+                try {
+                    recognizer.startListening(buildIntent(languageTag))
+                } catch (e: SecurityException) {
+                    finish(VoiceResult.Failure(VoiceError.PermissionDenied))
+                } catch (e: IllegalStateException) {
+                    finish(VoiceResult.Failure(VoiceError.Busy))
+                } catch (e: RuntimeException) {
+                    finish(VoiceResult.Failure(VoiceError.ServiceUnavailable))
+                }
             }
         }
     }
