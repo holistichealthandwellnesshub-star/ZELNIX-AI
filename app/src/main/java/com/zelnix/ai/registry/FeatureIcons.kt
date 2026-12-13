@@ -8,7 +8,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Dashboard
@@ -36,7 +36,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.ScreenShare
+import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -64,7 +64,7 @@ fun featureIcon(featureId: Int): ImageVector = when (featureId) {
     10 -> Icons.Filled.RecordVoiceOver
     11 -> Icons.Filled.Hearing
     12 -> Icons.Filled.Forum
-    13 -> Icons.Filled.Chat
+    13 -> Icons.AutoMirrored.Filled.Chat
     14 -> Icons.Filled.Translate
     15 -> Icons.Filled.Memory
     16 -> Icons.Filled.Tune
@@ -73,7 +73,7 @@ fun featureIcon(featureId: Int): ImageVector = when (featureId) {
     19 -> Icons.Filled.Fingerprint
     20 -> Icons.Filled.Bolt
     21 -> Icons.AutoMirrored.Filled.Send
-    22 -> Icons.Filled.ScreenShare
+    22 -> Icons.AutoMirrored.Filled.ScreenShare
     23 -> Icons.Filled.Terminal
     24 -> Icons.Filled.Lock
     25 -> Icons.Filled.Notifications
