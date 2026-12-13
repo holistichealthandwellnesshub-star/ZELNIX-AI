@@ -1,0 +1,25 @@
+# Gradle and Android build output
+.gradle/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# Signing credentials and generated keys
+*.jks
+*.keystore
+keystore.properties
+
+# Local logs and temporary files
+*.log
+*.tmp
+
+# Generated reports
+captures/
+.externalNativeBuild/
+.cxx/
