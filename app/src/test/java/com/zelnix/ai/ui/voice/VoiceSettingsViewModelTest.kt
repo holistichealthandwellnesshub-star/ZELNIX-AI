@@ -18,6 +18,7 @@ import com.zelnix.ai.testing.FakeTts
 import com.zelnix.ai.testing.FakeVoiceSettingsRepository
 import com.zelnix.ai.testing.MainDispatcherRule
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -184,6 +185,6 @@ class VoiceSettingsViewModelTest {
     }
 
     private fun FakeVoiceSettingsRepository.settingsSnapshotModel(): String =
-        runBlocking { settings.let { flow -> kotlinx.coroutines.flow.first(flow) } }.cloudModel
+        runBlocking { settings.first() }.cloudModel
             .let { if (it == VoiceSettings.DEFAULT_CLOUD_MODEL) "" else it }
 }

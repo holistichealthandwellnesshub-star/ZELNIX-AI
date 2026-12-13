@@ -145,6 +145,30 @@ class VoiceViewModelTest {
     }
 
     @Test
+    fun stopIfActiveCancelsARunningTurn() {
+        stt.onListen = { kotlinx.coroutines.awaitCancellation() }
+        val vm = vm()
+
+        vm.startTurn()
+        assertEquals(VoiceMode.SINGLE, vm.uiState.value.mode)
+
+        vm.stopIfActive()
+
+        assertEquals(VoiceMode.NONE, vm.uiState.value.mode)
+        assertEquals(VoiceState.IDLE, vm.uiState.value.voiceState)
+    }
+
+    @Test
+    fun stopIfActiveDoesNothingWhenIdle() {
+        val vm = vm()
+
+        vm.stopIfActive()
+
+        assertEquals(VoiceMode.NONE, vm.uiState.value.mode)
+        assertNull(vm.uiState.value.notice)
+    }
+
+    @Test
     fun stoppingCancelsAListeningTurn() {
         stt.onListen = { awaitCancellation() }
         val vm = vm()
