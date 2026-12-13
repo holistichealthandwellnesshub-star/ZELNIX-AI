@@ -4,7 +4,7 @@ package com.zelnix.ai.feature
 object FeatureCatalog {
     val all: List<FeatureCapability> = listOf(
         FeatureCapability("chat", "AI Chat", "Talk with configured AI providers.", FeatureGroup.ASSISTANT, FeatureAvailability.REQUIRES_SETUP),
-        FeatureCapability("voice", "Voice Assistant", "Speech input and spoken responses.", FeatureGroup.ASSISTANT, FeatureAvailability.PLANNED),
+        FeatureCapability("voice", "Voice Assistant", "Speech input, spoken responses and optional wake-word listening; requires Android permissions and device speech services.", FeatureGroup.ASSISTANT, FeatureAvailability.REQUIRES_SETUP),
         FeatureCapability("memory", "Personal Memory", "Review and manage saved assistant context.", FeatureGroup.ASSISTANT, FeatureAvailability.PLANNED),
         FeatureCapability("morning_brief", "Morning Brief", "A daily overview of your chosen information.", FeatureGroup.PRODUCTIVITY, FeatureAvailability.PLANNED),
         FeatureCapability("tasks", "Tasks & Reminders", "Organise tasks and reminder workflows.", FeatureGroup.PRODUCTIVITY, FeatureAvailability.PLANNED),
