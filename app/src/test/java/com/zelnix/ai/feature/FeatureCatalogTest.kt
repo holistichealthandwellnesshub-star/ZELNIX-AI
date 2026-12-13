@@ -32,4 +32,10 @@ class FeatureCatalogTest {
         val report = DiagnosticReportFactory.create()
         assertEquals(report.totalCount, report.passedCount)
     }
+    @Test fun implementedVoiceAssistantIsNotMarkedAsPlanned() {
+        val voice = FeatureCatalog.all.single { it.id == "voice" }
+        assertEquals(FeatureAvailability.REQUIRES_SETUP, voice.availability)
+        assertTrue(voice.description.contains("Speech input"))
+    }
+
 }
