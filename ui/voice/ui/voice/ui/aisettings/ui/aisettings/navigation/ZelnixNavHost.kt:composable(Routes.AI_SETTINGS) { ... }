@@ -1,0 +1,6 @@
+        composable(Routes.AI_SETTINGS) {
+            AiSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenFeatureInfo = openFeatureInfo
+            )
+        }
