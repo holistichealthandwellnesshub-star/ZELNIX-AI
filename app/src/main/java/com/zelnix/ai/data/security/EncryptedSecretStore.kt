@@ -34,7 +34,8 @@ class EncryptedSecretStore(
         }
     }
 
-    override fun has(key: String): Boolean = storage.contains(key)
+    // A stored ciphertext is not configured if it is corrupt or the Keystore key was lost.
+    override fun has(key: String): Boolean = !get(key).isNullOrBlank()
 
     override fun delete(key: String) = storage.remove(key)
 }
