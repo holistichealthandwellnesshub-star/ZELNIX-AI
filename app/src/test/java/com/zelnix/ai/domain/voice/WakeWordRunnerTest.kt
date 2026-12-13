@@ -18,6 +18,7 @@ import com.zelnix.ai.testing.FakeVoiceSettingsRepository
 import com.zelnix.ai.testing.FakeWakeSettingsRepository
 import com.zelnix.ai.testing.okResponse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -27,6 +28,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WakeWordRunnerTest {
 
     private val stt = FakeSpeechToText()
