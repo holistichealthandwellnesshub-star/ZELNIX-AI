@@ -44,7 +44,7 @@ The debug APK is generated at:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-GitHub Actions runs lint, unit tests, and debug/release APK builds on pushes to the configured branches and pull requests targeting `main`. The debug APK is uploaded as a workflow artifact.
+GitHub Actions runs lint, unit tests, debug/release APK builds, and the Room instrumentation tests on an Android 15 (API 35) emulator. It uploads the debug APK, the unsigned release APK, and the lint/unit-test reports as workflow artifacts. The debug APK is signed with the development debug key and is suitable for device testing. The release APK is intentionally unsigned until you configure your own private release-signing key; do not distribute an unsigned APK.
 
 ## AI provider setup
 
@@ -74,4 +74,4 @@ Speech recognition may use the phone's configured recognition provider. Chat tex
 
 ## Verification boundaries
 
-CI runs automated unit tests and build/lint tasks. Instrumentation tests and real-device checks (microphone permission flows, speech recognizer availability, audio focus, foreground-service restrictions, provider API calls, and ElevenLabs playback) still need to be exercised on a physical Android device.
+CI runs automated unit tests, lint, debug/release builds, and Room instrumentation tests on an API 35 emulator. Real-device checks (microphone permission flows, speech recognizer availability, audio focus, foreground-service restrictions, provider API calls, and ElevenLabs playback) still need to be exercised on a physical Android device.
