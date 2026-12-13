@@ -4,7 +4,7 @@ ZELNIX AI is an Android assistant project built with Kotlin, Jetpack Compose, Gr
 
 ## Project status
 
-The repository currently contains the Phase 1–3 foundation and implementation:
+The current app version is `0.3.0-phase3`. The repository contains the Phase 1–3 foundation and implementation:
 
 - Compose dashboard, navigation, settings, feature catalog, and assistant orb.
 - Local chat persistence with Room.
