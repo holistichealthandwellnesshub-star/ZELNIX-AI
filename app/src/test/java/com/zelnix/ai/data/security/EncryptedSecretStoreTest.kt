@@ -100,6 +100,7 @@ class EncryptedSecretStoreTest {
         bytes[bytes.size - 1] = (bytes[bytes.size - 1].toInt() xor 0x01).toByte()
         storage.map["k"] = Base64.getEncoder().encodeToString(bytes)
         assertNull(store.get("k"))
+        assertFalse(store.has("k"))
     }
 
     @Test
@@ -108,6 +109,7 @@ class EncryptedSecretStoreTest {
         storeWith(storage).put("k", "value")
         val otherKeyStore = storeWith(storage)
         assertNull(otherKeyStore.get("k"))
+        assertFalse(otherKeyStore.has("k"))
         assertNotNull(storage.map["k"])
     }
 
@@ -115,6 +117,8 @@ class EncryptedSecretStoreTest {
     fun garbageInStorageReturnsNull() {
         val storage = InMemoryStorage()
         storage.map["k"] = "not base64 !!!"
-        assertNull(storeWith(storage).get("k"))
+        val store = storeWith(storage)
+        assertNull(store.get("k"))
+        assertFalse(store.has("k"))
     }
 }
