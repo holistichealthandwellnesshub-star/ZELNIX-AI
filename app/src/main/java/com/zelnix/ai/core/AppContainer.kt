@@ -15,7 +15,6 @@ import com.zelnix.ai.data.repository.DataStoreAiSettingsRepository
 import com.zelnix.ai.data.repository.DataStoreVoiceSettingsRepository
 import com.zelnix.ai.data.repository.DataStoreWakeSettingsRepository
 import com.zelnix.ai.data.repository.RoomChatRepository
-import com.zelnix.ai.data.repository.StaticFeatureRepository
 import com.zelnix.ai.data.security.EncryptedSecretStore
 import com.zelnix.ai.data.security.SharedPreferencesStorage
 import com.zelnix.ai.data.security.keystoreSecretCipher
@@ -28,7 +27,6 @@ import com.zelnix.ai.domain.chat.ChatEngine
 import com.zelnix.ai.domain.permission.PermissionChecker
 import com.zelnix.ai.domain.repository.AiSettingsRepository
 import com.zelnix.ai.domain.repository.ChatRepository
-import com.zelnix.ai.domain.repository.FeatureRepository
 import com.zelnix.ai.domain.repository.SecretStore
 import com.zelnix.ai.domain.repository.VoiceSettingsRepository
 import com.zelnix.ai.domain.repository.WakeSettingsRepository
@@ -46,8 +44,6 @@ import com.zelnix.ai.domain.voice.WakeWordRunner
 class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
-
-    val featureRepository: FeatureRepository by lazy { StaticFeatureRepository() }
 
     val secretStore: SecretStore by lazy {
         EncryptedSecretStore(SharedPreferencesStorage(appContext), keystoreSecretCipher())

@@ -16,12 +16,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Android built-in TTS. Only one speak call may be active at a time. */
+/** Android's built-in text-to-speech. Only one [speak] call may be active at a time. */
 class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
+
     private val appContext = context.applicationContext
-    private val audioFocus = AndroidAudioFocus(appContext)
     private val initLock = Mutex()
-    private val speakLock = Mutex()
     @Volatile private var engine: TextToSpeech? = null
 
     override suspend fun isAvailable(): Boolean = engine() != null
@@ -30,42 +29,38 @@ class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
         text: String,
         languageTag: String?,
         rate: Float
-    ): VoiceResult<Unit> = speakLock.withLock {
-        if (text.isBlank()) return@withLock VoiceResult.Success(Unit)
-        if (!audioFocus.request()) return@withLock VoiceResult.Failure(VoiceError.TtsFailed)
-        try {
-        val tts = engine() ?: return@withLock VoiceResult.Failure(VoiceError.TtsUnavailable)
+    ): VoiceResult<Unit> {
+        if (text.isBlank()) return VoiceResult.Success(Unit)
+        val tts = engine() ?: return VoiceResult.Failure(VoiceError.TtsUnavailable)
 
         if (languageTag != null) {
             val result = tts.setLanguage(Locale.forLanguageTag(languageTag))
-            if (result == TextToSpeech.LANG_MISSING_DATA ||
-                result == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                return@withLock VoiceResult.Failure(VoiceError.LanguageUnsupported(languageTag))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                return VoiceResult.Failure(VoiceError.LanguageUnsupported(languageTag))
             }
         }
         tts.setSpeechRate(rate.coerceIn(MIN_RATE, MAX_RATE))
 
         val maxLen = (TextToSpeech.getMaxSpeechInputLength() - SAFETY_MARGIN).coerceAtLeast(100)
         val chunks = TextChunker.split(text, maxLen)
-        if (chunks.isEmpty()) return@withLock VoiceResult.Success(Unit)
+        if (chunks.isEmpty()) return VoiceResult.Success(Unit)
 
-        suspendCancellableCoroutine { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             val base = UUID.randomUUID().toString()
-            val lastId = base + "-" + chunks.lastIndex
+            val lastId = "$base-${chunks.lastIndex}"
 
             fun finish(result: VoiceResult<Unit>) {
                 if (continuation.isActive) continuation.resume(result)
             }
 
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
+                override fun onStart(utteranceId: String?) {}
 
                 override fun onDone(utteranceId: String?) {
                     if (utteranceId == lastId) finish(VoiceResult.Success(Unit))
                 }
 
-                @Deprecated("Required by the platform abstract class")
+                @Deprecated("Required by the abstract class")
                 override fun onError(utteranceId: String?) {
                     finish(VoiceResult.Failure(VoiceError.TtsFailed))
                 }
@@ -80,6 +75,7 @@ class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
             })
 
             continuation.invokeOnCancellation { tts.stop() }
+
             chunks.forEachIndexed { index, chunk ->
                 val mode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
                 val status = tts.speak(chunk, mode, null, "$base-$index")
@@ -89,9 +85,6 @@ class AndroidTextToSpeech(context: Context) : TextToSpeechPort {
                     return@suspendCancellableCoroutine
                 }
             }
-        }
-        } finally {
-            audioFocus.abandon()
         }
     }
 

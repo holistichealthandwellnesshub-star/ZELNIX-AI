@@ -49,6 +49,47 @@ sealed class VoiceError(val userMessage: String, val retryable: Boolean) {
     /** Speech was stopped on purpose, for example by the user speaking over it. */
     data object Interrupted : VoiceError("Speech was stopped.", false)
 
+    data object NothingToSpeak : VoiceError("There is no text to speak.", false)
+
+    data object AudioFocusDenied : VoiceError(
+        "Audio focus is unavailable. Pause other audio and try again.", true
+    )
+
+    data object CloudNotConfigured : VoiceError(
+        "Add your ElevenLabs API key in voice settings before using cloud speech.", false
+    )
+
+    data object CloudUnauthorized : VoiceError(
+        "The ElevenLabs API key was rejected. Check the key in voice settings.", false
+    )
+
+    data class CloudRejected(val detail: String?) : VoiceError(
+        detail?.take(180)?.takeIf { it.isNotBlank() }
+            ?: "The speech provider rejected this request.", false
+    )
+
+    data object CloudInvalidAudio : VoiceError(
+        "The speech provider returned audio that could not be played.", true
+    )
+
+    data object CloudTimeout : VoiceError("The speech provider timed out. Try again.", true)
+
+    data object CloudNoConnection : VoiceError(
+        "Could not connect to the speech provider. Check your internet connection.", true
+    )
+
+    data object CloudRateLimited : VoiceError(
+        "The speech provider limit or quota was reached. Try again later.", true
+    )
+
+    data class CloudServerError(val code: Int) : VoiceError(
+        "The speech provider is temporarily unavailable (HTTP $code). Try again later.", true
+    )
+
+    data object PlaybackFailed : VoiceError(
+        "The generated audio could not be played on this phone.", true
+    )
+
     data class Unknown(val code: Int?) : VoiceError(
         "Voice failed unexpectedly" + (code?.let { " (code $it)" } ?: "") + ".", false
     )
