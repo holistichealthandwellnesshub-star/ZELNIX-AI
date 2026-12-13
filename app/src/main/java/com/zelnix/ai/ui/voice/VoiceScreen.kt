@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
@@ -263,7 +263,7 @@ fun VoiceScreen(
                     text = "Open full chat",
                     onClick = { onOpenChat(id) },
                     style = ZelnixButtonStyle.Secondary,
-                    icon = Icons.Filled.Chat,
+                    icon = Icons.AutoMirrored.Filled.Chat,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!state.active && !state.wakeActive) {
