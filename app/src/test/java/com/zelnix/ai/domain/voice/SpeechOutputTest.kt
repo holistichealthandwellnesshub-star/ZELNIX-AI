@@ -6,7 +6,6 @@ import com.zelnix.ai.testing.FakeCloudSpeech
 import com.zelnix.ai.testing.FakeSecretStore
 import com.zelnix.ai.testing.FakeTts
 import com.zelnix.ai.testing.FakeVoiceSettingsRepository
-import com.zelnix.ai.domain.voice.TextToSpeechPort
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -200,6 +199,7 @@ class SpeechOutputTest {
         speak(output(VoiceSettings(speechRate = 9f)), "Hi")
         assertEquals(SpeechRates.MAX, tts.spoken.single().rate, 0f)
     }
+
     @Test
     fun concurrentSpeakCallsAreSerialized() = runBlocking {
         val entered = CompletableDeferred<Unit>()
@@ -253,5 +253,4 @@ class SpeechOutputTest {
         assertEquals(2, focus.acquired)
         assertEquals(2, focus.released)
     }
-
 }
