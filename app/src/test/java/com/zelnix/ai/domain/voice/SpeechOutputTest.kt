@@ -9,7 +9,9 @@ import com.zelnix.ai.testing.FakeVoiceSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -253,4 +255,37 @@ class SpeechOutputTest {
         assertEquals(2, focus.acquired)
         assertEquals(2, focus.released)
     }
+    @Test
+    fun stopCancelsAnInFlightCloudSynthesisWithoutFallingBack() = runBlocking {
+        val requestStarted = CompletableDeferred<Unit>()
+        val blockingCloud = object : CloudSpeechClient {
+            override suspend fun synthesize(
+                apiKey: String,
+                voiceId: String,
+                model: String,
+                text: String
+            ): VoiceResult<ByteArray> {
+                requestStarted.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        val out = SpeechOutput(
+            settings = FakeVoiceSettingsRepository(cloudSettings),
+            secrets = FakeSecretStore(mapOf(VoiceSecrets.ELEVENLABS_KEY to "el-key")),
+            cloud = blockingCloud,
+            player = player,
+            tts = tts,
+            focus = focus,
+            ioDispatcher = Dispatchers.Unconfined
+        )
+
+        val speaking = async { out.speak("Please stop this speech.") }
+        requestStarted.await()
+        out.stop()
+
+        assertEquals(VoiceError.Interrupted, errorOf(withTimeout(2_000) { speaking.await() }))
+        assertTrue(tts.spoken.isEmpty())
+        assertEquals(1, focus.released)
+    }
+
 }
