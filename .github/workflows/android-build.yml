@@ -34,7 +34,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Clean build, run unit tests, and assemble debug APK
+      - name: Clean, lint, test, and assemble debug/release APKs
         run: ./gradlew --no-build-cache clean lintDebug testDebugUnitTest assembleDebug assembleRelease --rerun-tasks
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -42,4 +42,21 @@ jobs:
           name: zelnix-ai-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zelnix-ai-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload lint and unit-test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zelnix-ai-verification-reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
           retention-days: 14
