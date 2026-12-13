@@ -89,6 +89,23 @@ fun FeatureDetailScreen(
             )
         }
 
+        feature.note?.takeIf { it.isNotBlank() }?.let { note ->
+            Spacer(modifier = Modifier.height(ZelnixSpacing.M))
+            ZelnixCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Implementation notes",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ZelnixColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(ZelnixSpacing.S))
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ZelnixColors.TextSecondary
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(ZelnixSpacing.M))
         ZelnixCard(modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -121,9 +138,9 @@ private fun statusExplanation(status: FeatureStatus, phase: Int): String = when 
     FeatureStatus.PLANNED ->
         "Not built yet. This feature is scheduled for Phase $phase. Nothing on this screen is functional."
     FeatureStatus.PARTIAL ->
-        "Only the visual foundation exists. Working behaviour is added in later phases."
+        "Some parts are implemented, while other parts are still in development. See the implementation notes for the exact working parts and remaining gaps."
     FeatureStatus.IMPLEMENTED ->
-        "This feature is built and working."
+        "This feature is built and has been verified on a device."
     FeatureStatus.REQUIRES_CONFIGURATION ->
         "Built, but needs configuration before it works."
     FeatureStatus.REQUIRES_PERMISSION ->
