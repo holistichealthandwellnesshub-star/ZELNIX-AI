@@ -10,6 +10,9 @@ import org.junit.Test
 
 class FeatureRegistryTest {
 
+    private fun idsWith(status: FeatureStatus) =
+        FeatureRegistry.all.filter { it.status == status }.map { it.id }
+
     @Test
     fun registryHasExactly44Features() {
         assertEquals(44, FeatureRegistry.all.size)
@@ -43,10 +46,29 @@ class FeatureRegistryTest {
     }
 
     @Test
-    fun onlyThreeFeaturesArePartialAndNoneAreImplementedInPhase1() {
-        val partial = FeatureRegistry.all.filter { it.status == FeatureStatus.PARTIAL }.map { it.id }
-        assertEquals(listOf(1, 2, 39), partial)
-        assertTrue(FeatureRegistry.all.none { it.status == FeatureStatus.IMPLEMENTED })
+    fun statusesMatchWhatIsBuiltAfterPhase2() {
+        assertEquals(listOf(1, 2, 3, 4, 5, 39, 40), idsWith(FeatureStatus.PARTIAL))
+        assertEquals(listOf(13, 36), idsWith(FeatureStatus.REQUIRES_CONFIGURATION))
+        assertEquals(35, idsWith(FeatureStatus.PLANNED).size)
+    }
+
+    @Test
+    fun nothingIsMarkedImplementedBecauseNothingIsVerifiedOnADevice() {
+        assertTrue(idsWith(FeatureStatus.IMPLEMENTED).isEmpty())
+    }
+
+    @Test
+    fun everyFeatureThatIsNotPlannedExplainsWhatWorks() {
+        FeatureRegistry.all
+            .filter { it.status != FeatureStatus.PLANNED }
+            .forEach { assertTrue("Feature ${it.id} needs a note", !it.note.isNullOrBlank()) }
+    }
+
+    @Test
+    fun webSearchIsNotClaimedAndSaysWhy() {
+        val search = FeatureRegistry.find(35)!!
+        assertEquals(FeatureStatus.PLANNED, search.status)
+        assertTrue(search.note!!.contains("not been chosen"))
     }
 
     @Test
@@ -61,7 +83,9 @@ class FeatureRegistryTest {
     fun noLegacyBrandingInRegistry() {
         val legacy = Regex("\\b(yasmin|sara)\\b", RegexOption.IGNORE_CASE)
         assertTrue(FeatureRegistry.all.none {
-            legacy.containsMatchIn(it.title) || legacy.containsMatchIn(it.summary)
+            legacy.containsMatchIn(it.title) ||
+                legacy.containsMatchIn(it.summary) ||
+                legacy.containsMatchIn(it.note.orEmpty())
         })
     }
 }

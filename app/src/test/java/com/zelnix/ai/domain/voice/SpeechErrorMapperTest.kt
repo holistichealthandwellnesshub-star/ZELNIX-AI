@@ -5,37 +5,44 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpeechErrorMapperTest {
-    @Test fun networkCodes() {
+
+    @Test
+    fun networkCodes() {
         assertEquals(VoiceError.NetworkUnavailable, SpeechErrorMapper.fromCode(1))
         assertEquals(VoiceError.NetworkUnavailable, SpeechErrorMapper.fromCode(2))
     }
 
-    @Test fun speechCodes() {
+    @Test
+    fun speechCodes() {
         assertEquals(VoiceError.NoSpeech, SpeechErrorMapper.fromCode(6))
         assertEquals(VoiceError.NoMatch, SpeechErrorMapper.fromCode(7))
     }
 
-    @Test fun busyPermissionAndAudioCodes() {
+    @Test
+    fun busyPermissionAndAudioCodes() {
         assertEquals(VoiceError.Busy, SpeechErrorMapper.fromCode(8))
         assertEquals(VoiceError.Busy, SpeechErrorMapper.fromCode(10))
         assertEquals(VoiceError.PermissionDenied, SpeechErrorMapper.fromCode(9))
         assertEquals(VoiceError.AudioProblem, SpeechErrorMapper.fromCode(3))
     }
 
-    @Test fun serviceAndLanguageCodes() {
+    @Test
+    fun serviceAndLanguageCodes() {
         assertEquals(VoiceError.ServiceUnavailable, SpeechErrorMapper.fromCode(4))
         assertEquals(VoiceError.ServiceUnavailable, SpeechErrorMapper.fromCode(11))
         assertTrue(SpeechErrorMapper.fromCode(12) is VoiceError.LanguageUnsupported)
         assertTrue(SpeechErrorMapper.fromCode(13) is VoiceError.LanguageUnsupported)
     }
 
-    @Test fun unknownCodesKeepTheCode() {
+    @Test
+    fun unknownCodesKeepTheCode() {
         val error = SpeechErrorMapper.fromCode(99)
         assertEquals(VoiceError.Unknown(99), error)
         assertTrue(error.userMessage.contains("99"))
     }
 
-    @Test fun retryFlagsMakeSense() {
+    @Test
+    fun retryFlagsMakeSense() {
         assertTrue(VoiceError.NoSpeech.retryable)
         assertTrue(VoiceError.NoMatch.retryable)
         assertTrue(VoiceError.NetworkUnavailable.retryable)
@@ -44,7 +51,8 @@ class SpeechErrorMapperTest {
         assertEquals(false, VoiceError.TtsUnavailable.retryable)
     }
 
-    @Test fun everyErrorHasAReadableMessage() {
+    @Test
+    fun everyErrorHasAReadableMessage() {
         val all = listOf(
             VoiceError.PermissionDenied, VoiceError.RecognizerUnavailable, VoiceError.NoSpeech,
             VoiceError.NoMatch, VoiceError.NetworkUnavailable, VoiceError.ServiceUnavailable,

@@ -14,8 +14,11 @@ import com.zelnix.ai.ui.chat.ChatListScreen
 import com.zelnix.ai.ui.chat.ChatScreen
 import com.zelnix.ai.ui.dashboard.DashboardScreen
 import com.zelnix.ai.ui.feature.FeatureDetailScreen
-import com.zelnix.ai.ui.orb.AssistantScreen
+import com.zelnix.ai.ui.permission.PermissionsScreen
 import com.zelnix.ai.ui.settings.SettingsScreen
+import com.zelnix.ai.ui.voice.VoiceScreen
+import com.zelnix.ai.ui.voice.VoiceSettingsScreen
+import com.zelnix.ai.ui.wake.WakeWordScreen
 
 /** Prevents a double tap from stacking the same screen twice. */
 private val SingleTop = navOptions { launchSingleTop = true }
@@ -28,6 +31,8 @@ fun ZelnixNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
+    val openFeatureInfo: (Int) -> Unit = { navController.openRoute(Routes.feature(it)) }
+
     NavHost(
         navController = navController,
         startDestination = Routes.DASHBOARD,
@@ -37,12 +42,8 @@ fun ZelnixNavHost(
             DashboardScreen(
                 onOpenSettings = { navController.openRoute(Routes.SETTINGS) },
                 onOpenFeature = { navController.openRoute(Routes.destinationForFeature(it)) },
-                onOpenAssistant = { navController.openRoute(Routes.ASSISTANT) }
+                onOpenAssistant = { navController.openRoute(Routes.voice(null)) }
             )
-        }
-
-        composable(Routes.ASSISTANT) {
-            AssistantScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.SETTINGS) {
@@ -55,7 +56,7 @@ fun ZelnixNavHost(
         composable(Routes.AI_SETTINGS) {
             AiSettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenFeatureInfo = { navController.openRoute(Routes.feature(36)) }
+                onOpenFeatureInfo = openFeatureInfo
             )
         }
 
@@ -76,6 +77,43 @@ fun ZelnixNavHost(
                 chatId = id.takeIf { it != Routes.NEW_CHAT_ID },
                 onBack = { navController.popBackStack() },
                 onOpenAiSettings = { navController.openRoute(Routes.AI_SETTINGS) }
+            )
+        }
+
+        composable(
+            route = Routes.VOICE_PATTERN,
+            arguments = listOf(navArgument(Routes.VOICE_ARG) { type = NavType.LongType })
+        ) { entry ->
+            val id = entry.arguments?.getLong(Routes.VOICE_ARG) ?: Routes.NEW_CHAT_ID
+            VoiceScreen(
+                chatId = id.takeIf { it != Routes.NEW_CHAT_ID },
+                onBack = { navController.popBackStack() },
+                onOpenSettings = { navController.openRoute(Routes.VOICE_SETTINGS) },
+                onOpenChat = { navController.openRoute(Routes.chat(it)) },
+                onOpenWakeWord = { navController.openRoute(Routes.WAKE_WORD) },
+                onOpenFeatureInfo = openFeatureInfo
+            )
+        }
+
+        composable(Routes.VOICE_SETTINGS) {
+            VoiceSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenFeatureInfo = openFeatureInfo
+            )
+        }
+
+        composable(Routes.PERMISSIONS) {
+            PermissionsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenFeatureInfo = openFeatureInfo
+            )
+        }
+
+        composable(Routes.WAKE_WORD) {
+            WakeWordScreen(
+                onBack = { navController.popBackStack() },
+                onOpenPermissions = { navController.openRoute(Routes.PERMISSIONS) },
+                onOpenFeatureInfo = openFeatureInfo
             )
         }
 

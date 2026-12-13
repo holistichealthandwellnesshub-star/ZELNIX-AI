@@ -1,10 +1,11 @@
 package com.zelnix.ai.domain.voice
 
-/** Splits long text into TTS-sized pieces, preferring sentence boundaries. */
+/** Splits long text into pieces that a TTS engine accepts, preferring sentence boundaries. */
 object TextChunker {
+
     private val sentenceEnds = setOf('.', '!', '?', '।', '\n')
 
-    /** Every chunk is at most maxLen characters. maxLen must be at least 20. */
+    /** Every chunk is at most [maxLen] characters. [maxLen] must be at least 20. */
     fun split(text: String, maxLen: Int): List<String> {
         require(maxLen >= 20) { "maxLen must be at least 20" }
         val out = mutableListOf<String>()
@@ -24,6 +25,7 @@ object TextChunker {
         return out.filter { it.isNotBlank() }
     }
 
+    /** Index just after the last character in [window] that matches, or -1. */
     private fun lastBreak(window: String, matches: (Char) -> Boolean): Int {
         for (i in window.indices.reversed()) {
             if (matches(window[i])) return i + 1

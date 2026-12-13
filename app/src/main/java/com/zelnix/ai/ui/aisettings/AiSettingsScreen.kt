@@ -39,6 +39,7 @@ import com.zelnix.ai.designsystem.components.ZelnixSwitchRow
 import com.zelnix.ai.designsystem.components.ZelnixTextField
 import com.zelnix.ai.designsystem.theme.ZelnixColors
 import com.zelnix.ai.designsystem.theme.ZelnixSpacing
+import com.zelnix.ai.ui.common.FeatureInfoLinks
 
 private const val MAX_LISTED_MODELS = 40
 
@@ -46,7 +47,7 @@ private const val MAX_LISTED_MODELS = 40
 @Composable
 fun AiSettingsScreen(
     onBack: () -> Unit,
-    onOpenFeatureInfo: () -> Unit,
+    onOpenFeatureInfo: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AiSettingsViewModel = viewModel(factory = AiSettingsViewModel.Factory)
 ) {
@@ -115,12 +116,7 @@ fun AiSettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(ZelnixSpacing.S))
-        ZelnixButton(
-            text = "Status and scope",
-            onClick = onOpenFeatureInfo,
-            style = ZelnixButtonStyle.Secondary,
-            modifier = Modifier.fillMaxWidth()
-        )
+        FeatureInfoLinks(featureIds = listOf(36, 5), onOpen = onOpenFeatureInfo)
         Spacer(modifier = Modifier.height(ZelnixSpacing.XXL))
     }
 }

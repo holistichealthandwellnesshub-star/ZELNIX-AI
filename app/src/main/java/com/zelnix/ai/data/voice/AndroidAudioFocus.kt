@@ -4,43 +4,50 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import com.zelnix.ai.domain.voice.AudioFocusPort
 
-/** Requests transient audio focus for spoken responses and releases it when playback ends. */
-internal class AndroidAudioFocus(context: Context) {
-    private val manager = context.applicationContext
-        .getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private val attributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANT)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
-    private val request = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(attributes)
-            .setAcceptsDelayedFocusGain(false)
-            .setOnAudioFocusChangeListener { }
+/**
+ * Requests transient audio focus while the assistant speaks: other media pauses and resumes
+ * afterwards. It is refused during a call. A permanent or transient loss calls [acquire]'s onLost.
+ */
+class AndroidAudioFocus(context: Context) : AudioFocusPort {
+
+    private val audioManager =
+        context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var request: AudioFocusRequest? = null
+
+    @Synchronized
+    override fun acquire(onLost: () -> Unit): Boolean {
+        release()
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-    } else null
-
-    fun request(): Boolean {
-        @Suppress("DEPRECATION")
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.requestAudioFocus(request!!) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        } else {
-            manager.requestAudioFocus(
-                null,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
-            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        }
+        val newRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attributes)
+            .setOnAudioFocusChangeListener(
+                { change ->
+                    if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                        change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                    ) {
+                        onLost()
+                    }
+                },
+                mainHandler
+            )
+            .build()
+        val granted =
+            audioManager.requestAudioFocus(newRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        request = if (granted) newRequest else null
+        return granted
     }
 
-    fun abandon() {
-        @Suppress("DEPRECATION")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.abandonAudioFocusRequest(request!!)
-        } else {
-            manager.abandonAudioFocus(null)
-        }
+    @Synchronized
+    override fun release() {
+        request?.let { audioManager.abandonAudioFocusRequest(it) }
+        request = null
     }
 }

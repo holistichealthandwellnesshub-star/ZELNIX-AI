@@ -17,15 +17,28 @@ class RoutesTest {
     }
 
     @Test
+    fun voiceFeaturesOpenTheirScreens() {
+        assertEquals(Routes.VOICE_SETTINGS, Routes.destinationForFeature(9))
+        assertEquals(Routes.VOICE_SETTINGS, Routes.destinationForFeature(10))
+        assertEquals("voice/-1", Routes.destinationForFeature(12))
+        assertEquals(Routes.WAKE_WORD, Routes.destinationForFeature(11))
+        assertEquals(Routes.WAKE_WORD, Routes.destinationForFeature(25))
+        assertEquals(Routes.PERMISSIONS, Routes.destinationForFeature(24))
+    }
+
+    @Test
     fun otherFeaturesOpenTheirDetailPage() {
         assertEquals("feature/1", Routes.destinationForFeature(1))
         assertEquals("feature/44", Routes.destinationForFeature(44))
     }
 
     @Test
-    fun chatRoutes() {
+    fun chatAndVoiceRoutes() {
         assertEquals("chat/-1", Routes.chat(null))
         assertEquals("chat/7", Routes.chat(7))
         assertEquals("chat/{chatId}", Routes.CHAT_PATTERN)
+        assertEquals("voice/-1", Routes.voice(null))
+        assertEquals("voice/7", Routes.voice(7))
+        assertEquals("voice/{voiceChatId}", Routes.VOICE_PATTERN)
     }
 }
