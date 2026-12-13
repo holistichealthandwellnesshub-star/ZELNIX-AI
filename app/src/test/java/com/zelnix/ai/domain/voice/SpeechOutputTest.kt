@@ -6,8 +6,12 @@ import com.zelnix.ai.testing.FakeCloudSpeech
 import com.zelnix.ai.testing.FakeSecretStore
 import com.zelnix.ai.testing.FakeTts
 import com.zelnix.ai.testing.FakeVoiceSettingsRepository
+import com.zelnix.ai.domain.voice.TextToSpeechPort
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -196,4 +200,58 @@ class SpeechOutputTest {
         speak(output(VoiceSettings(speechRate = 9f)), "Hi")
         assertEquals(SpeechRates.MAX, tts.spoken.single().rate, 0f)
     }
+    @Test
+    fun concurrentSpeakCallsAreSerialized() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var active = 0
+        var maxActive = 0
+        var calls = 0
+        val blockingTts = object : TextToSpeechPort {
+            override suspend fun isAvailable(): Boolean = true
+
+            override suspend fun speak(
+                text: String,
+                languageTag: String?,
+                rate: Float
+            ): VoiceResult<Unit> {
+                active++
+                maxActive = maxOf(maxActive, active)
+                calls++
+                if (calls == 1) {
+                    entered.complete(Unit)
+                    release.await()
+                }
+                active--
+                return VoiceResult.Success(Unit)
+            }
+
+            override fun stop() = Unit
+            override fun shutdown() = Unit
+        }
+        val out = SpeechOutput(
+            settings = FakeVoiceSettingsRepository(VoiceSettings()),
+            secrets = FakeSecretStore(emptyMap()),
+            cloud = cloud,
+            player = player,
+            tts = blockingTts,
+            focus = focus,
+            ioDispatcher = Dispatchers.Unconfined
+        )
+
+        val first = async { out.speak("First") }
+        entered.await()
+        val second = async { out.speak("Second") }
+        yield()
+        assertEquals("The second request must wait for the first.", 1, calls)
+
+        release.complete(Unit)
+        assertTrue(first.await() is VoiceResult.Success)
+        assertTrue(second.await() is VoiceResult.Success)
+        assertEquals(2, calls)
+        assertEquals("The shared TTS engine must never have overlapping utterances.", 1, maxActive)
+        assertEquals(2, focus.acquired)
+        assertEquals(2, focus.released)
+    }
+
 }
