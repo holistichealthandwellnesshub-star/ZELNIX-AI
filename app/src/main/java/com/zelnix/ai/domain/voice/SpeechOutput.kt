@@ -3,6 +3,7 @@ package com.zelnix.ai.domain.voice
 import com.zelnix.ai.domain.repository.SecretStore
 import com.zelnix.ai.domain.repository.VoiceSettingsRepository
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -45,20 +46,28 @@ class SpeechOutput(
     private val stopRequested = AtomicBoolean(false)
     private val speakMutex = Mutex()
 
+    @Volatile
+    private var activeCloudRequest: Deferred<VoiceResult<ByteArray>>? = null
+
     /** Only one utterance may own the shared player, TTS engine, and stop flag at a time. */
     suspend fun speak(text: String): VoiceResult<SpokenResult> = speakMutex.withLock {
         val clean = text.trim()
         if (clean.isEmpty()) return@withLock VoiceResult.Failure(VoiceError.NothingToSpeak)
 
-        val current = settings.settings.first()
         stopRequested.set(false)
+        val current = settings.settings.first()
+        if (stopRequested.get()) return@withLock VoiceResult.Failure(VoiceError.Interrupted)
         if (!focus.acquire(onLost = { stop() })) {
             return@withLock VoiceResult.Failure(VoiceError.AudioFocusDenied)
         }
         try {
-            when (current.provider) {
-                VoiceProviderId.ELEVENLABS -> speakWithCloud(clean, current)
-                VoiceProviderId.ANDROID_TTS -> speakLocal(clean, current, null, null)
+            if (stopRequested.get()) {
+                VoiceResult.Failure(VoiceError.Interrupted)
+            } else {
+                when (current.provider) {
+                    VoiceProviderId.ELEVENLABS -> speakWithCloud(clean, current)
+                    VoiceProviderId.ANDROID_TTS -> speakLocal(clean, current, null, null)
+                }
             }
         } finally {
             focus.release()
@@ -68,6 +77,7 @@ class SpeechOutput(
     /** Stops speech immediately. The running [speak] returns [VoiceError.Interrupted]. */
     fun stop() {
         stopRequested.set(true)
+        activeCloudRequest?.cancel()
         tts.stop()
         player.stop()
     }
@@ -86,6 +96,7 @@ class SpeechOutput(
 
     private suspend fun speakWithCloud(text: String, s: VoiceSettings): VoiceResult<SpokenResult> {
         val key = withContext(ioDispatcher) { secrets.get(VoiceSecrets.ELEVENLABS_KEY) }
+        if (stopRequested.get()) return VoiceResult.Failure(VoiceError.Interrupted)
         if (key.isNullOrBlank() || s.cloudVoiceId.isBlank()) {
             return fallBack(text, s, VoiceError.CloudNotConfigured)
         }
@@ -97,46 +108,62 @@ class SpeechOutput(
             var pending: Deferred<VoiceResult<ByteArray>>? = async {
                 cloud.synthesize(key, s.cloudVoiceId, s.cloudModel, chunks.first())
             }
+            activeCloudRequest = pending
             var failure: VoiceError? = null
-            for (index in chunks.indices) {
-                if (stopRequested.get()) {
-                    failure = VoiceError.Interrupted
-                    break
+            try {
+                for (index in chunks.indices) {
+                    if (stopRequested.get()) {
+                        failure = VoiceError.Interrupted
+                        break
+                    }
+                    val current = pending ?: break
+                    val audio = try {
+                        current.await()
+                    } catch (e: CancellationException) {
+                        if (stopRequested.get()) {
+                            failure = VoiceError.Interrupted
+                            pending = null
+                            break
+                        }
+                        throw e
+                    }
+                    if (activeCloudRequest === current) activeCloudRequest = null
+                    if (audio is VoiceResult.Failure) {
+                        failure = audio.error
+                        pending = null
+                        break
+                    }
+                    if (stopRequested.get()) {
+                        failure = VoiceError.Interrupted
+                        pending = null
+                        break
+                    }
+                    // Fetch the next chunk while this one plays.
+                    pending = if (index + 1 < chunks.size) {
+                        async { cloud.synthesize(key, s.cloudVoiceId, s.cloudModel, chunks[index + 1]) }
+                    } else {
+                        null
+                    }
+                    activeCloudRequest = pending
+                    val played = player.play((audio as VoiceResult.Success).value)
+                    if (played is VoiceResult.Failure) {
+                        failure = played.error
+                        break
+                    }
+                    spokenChunks = index + 1
                 }
-                val current = pending ?: break
-                val audio = current.await()
-                if (audio is VoiceResult.Failure) {
-                    failure = audio.error
-                    pending = null
-                    break
-                }
-                if (stopRequested.get()) {
-                    failure = VoiceError.Interrupted
-                    pending = null
-                    break
-                }
-                // Fetch the next chunk while this one plays.
-                pending = if (index + 1 < chunks.size) {
-                    async { cloud.synthesize(key, s.cloudVoiceId, s.cloudModel, chunks[index + 1]) }
-                } else {
-                    null
-                }
-                val played = player.play((audio as VoiceResult.Success).value)
-                if (played is VoiceResult.Failure) {
-                    failure = played.error
-                    break
-                }
-                spokenChunks = index + 1
+            } finally {
+                pending?.cancel()
+                activeCloudRequest = null
             }
-            pending?.cancel()
             failure
         }
 
         return when {
             error == null ->
                 VoiceResult.Success(SpokenResult(VoiceProviderId.ELEVENLABS))
-            error == VoiceError.Interrupted ->
-                VoiceResult.Failure(error)
+            error == VoiceError.Interrupted || stopRequested.get() ->
+                VoiceResult.Failure(VoiceError.Interrupted)
             else ->
                 fallBack(chunks.drop(spokenChunks).joinToString(" "), s, error)
         }
