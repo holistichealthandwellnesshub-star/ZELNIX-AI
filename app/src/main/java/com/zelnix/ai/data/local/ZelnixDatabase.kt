@@ -8,11 +8,11 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * App database. Version 2 adds profile ownership and saved memories without dropping existing chats.
+ * App database. Version 3 adds profile ownership while preserving existing chats and memories.
  */
 @Database(
     entities = [ChatEntity::class, MessageEntity::class, MemoryEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class ZelnixDatabase : RoomDatabase() {
@@ -23,12 +23,10 @@ abstract class ZelnixDatabase : RoomDatabase() {
     companion object {
         const val NAME = "zelnix.db"
 
+        // Version 1 -> 2: add saved memories. This is the migration already shipped by the
+        // previous Phase 1-4 build and must remain unchanged for installed databases.
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Existing conversations belong to Owner. ALTER TABLE preserves all rows and
-                // the messages foreign key; dropping/recreating chats here would lose history.
-                db.execSQL("ALTER TABLE chats ADD COLUMN profileId TEXT NOT NULL DEFAULT 'OWNER'")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_chats_profileId ON chats(profileId)")
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS memories (
@@ -49,9 +47,27 @@ abstract class ZelnixDatabase : RoomDatabase() {
             }
         }
 
+        // Version 2 -> 3: scope existing chats to Owner. The column check also safely handles
+        // interim test builds that may already have added profileId while still reporting v2.
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val columns = mutableSetOf<String>()
+                db.query("PRAGMA table_info(chats)").use { cursor ->
+                    val nameColumn = cursor.getColumnIndex("name")
+                    while (cursor.moveToNext()) {
+                        if (nameColumn >= 0) columns += cursor.getString(nameColumn)
+                    }
+                }
+                if ("profileId" !in columns) {
+                    db.execSQL("ALTER TABLE chats ADD COLUMN profileId TEXT NOT NULL DEFAULT 'OWNER'")
+                }
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_chats_profileId ON chats(profileId)")
+            }
+        }
+
         fun build(context: Context): ZelnixDatabase =
             Room.databaseBuilder(context.applicationContext, ZelnixDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
