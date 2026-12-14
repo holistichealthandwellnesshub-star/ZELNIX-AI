@@ -1,0 +1,31 @@
+    @Test
+    fun migrating2To3AddsTheHistoryTableAndKeepsEverythingElse() {
+        helper.createDatabase(testDb, 2).apply {
+            execSQL(
+                "INSERT INTO chats (id, title, createdAt, updatedAt, profileId) " +
+                    "VALUES (1, 'Kept chat', 1, 2, 'OWNER')"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(testDb, 3, true, ZelnixMigrations.MIGRATION_2_3)
+
+        db.query("SELECT COUNT(*) FROM chats").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+        }
+        db.execSQL(
+            "INSERT INTO automation_history (profileId, actionId, title, outcome, message, createdAt) " +
+                "VALUES ('OWNER', 'open_app', 'Open app', 'SUCCEEDED', 'ok', 1)"
+        )
+        db.query("SELECT COUNT(*) FROM automation_history").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+        }
+    }
+
+    @Test
+    fun migratingStraightFrom1To3Works() {
+        helper.createDatabase(testDb, 1).close()
+        helper.runMigrationsAndValidate(testDb, 3, true, *ZelnixMigrations.ALL)
+    }
