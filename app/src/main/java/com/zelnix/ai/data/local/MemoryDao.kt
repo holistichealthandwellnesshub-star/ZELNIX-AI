@@ -13,7 +13,7 @@ interface MemoryDao {
     /** escapedQuery must already be escaped with LikeEscape.escape. */
     @Query("""
         SELECT * FROM memories
-        WHERE profileId = :profileId AND content LIKE '%' || :escapedQuery || '%' ESCAPE '\\'
+        WHERE profileId = :profileId AND content LIKE '%' || :escapedQuery || '%' ESCAPE '\'
         ORDER BY updatedAt DESC, id DESC
     """)
     fun search(profileId: String, escapedQuery: String): Flow<List<MemoryEntity>>
