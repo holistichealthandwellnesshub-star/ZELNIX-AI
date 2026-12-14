@@ -49,7 +49,7 @@ class RoomMemoryRepository(
         chatId: Long?
     ): DataResult<Long> = guarded<Long> {
         val profile = profiles.awaitProfile().name
-        if (chatId != null && chatDao.getChat(chatId) == null) {
+        if (chatId != null && chatDao.getChatForProfile(chatId, profile) == null) {
             return@guarded DataResult.Failed("That chat is not available.")
         }
         if (dao.count(profile) >= MemoryRules.MAX_COUNT) {
