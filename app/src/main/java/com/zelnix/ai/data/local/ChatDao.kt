@@ -16,10 +16,10 @@ abstract class ChatDao {
     /** escapedQuery must already be escaped with LikeEscape.escape. */
     @Query("""
         SELECT * FROM chats
-        WHERE title LIKE '%' || :escapedQuery || '%' ESCAPE '\\'
+        WHERE title LIKE '%' || :escapedQuery || '%' ESCAPE '\'
            OR id IN (
                 SELECT chatId FROM messages
-                WHERE content LIKE '%' || :escapedQuery || '%' ESCAPE '\\'
+                WHERE content LIKE '%' || :escapedQuery || '%' ESCAPE '\'
            )
         ORDER BY updatedAt DESC, id DESC
     """)
@@ -71,10 +71,10 @@ abstract class ChatDao {
     @Query("""
         SELECT * FROM chats
         WHERE profileId = :profileId AND (
-            title LIKE '%' || :escapedQuery || '%' ESCAPE '\\'
+            title LIKE '%' || :escapedQuery || '%' ESCAPE '\'
             OR id IN (
                 SELECT chatId FROM messages
-                WHERE content LIKE '%' || :escapedQuery || '%' ESCAPE '\\'
+                WHERE content LIKE '%' || :escapedQuery || '%' ESCAPE '\'
             )
         )
         ORDER BY updatedAt DESC, id DESC
