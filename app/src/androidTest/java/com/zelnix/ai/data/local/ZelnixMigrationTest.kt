@@ -60,6 +60,7 @@ class ZelnixMigrationTest {
             put("createdAt", 15L)
         }
         legacy.insertOrThrow("messages", null, message)
+        legacy.version = 1
         legacy.close()
 
         val migrated = ZelnixDatabase.build(context)
