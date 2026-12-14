@@ -21,8 +21,8 @@ import com.zelnix.ai.feature.FeatureCatalog
 
 @Composable
 fun FeatureCatalogScreen(
-    onFeatureSelected: (FeatureCapability) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFeatureSelected: (FeatureCapability) -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),

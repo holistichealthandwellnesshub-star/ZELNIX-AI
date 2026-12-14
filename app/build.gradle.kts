@@ -14,8 +14,8 @@ android {
         applicationId = "com.zelnix.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0-phase3"
+        versionCode = 4
+        versionName = "0.4.0-phase4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
@@ -59,6 +59,15 @@ android {
 // Room exports its schema so database migrations can be reviewed and tested.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Room writes exported schemas to one shared directory for all build variants.
+// Keep release KSP behind debug KSP so parallel variant compilation cannot read
+// the schema file while the other variant is still writing it.
+tasks.configureEach {
+    if (name == "kspReleaseKotlin") {
+        mustRunAfter("kspDebugKotlin")
+    }
 }
 
 dependencies {

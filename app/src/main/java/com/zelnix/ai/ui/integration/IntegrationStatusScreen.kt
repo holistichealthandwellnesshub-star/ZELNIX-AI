@@ -20,8 +20,8 @@ import com.zelnix.ai.integration.IntegrationStatus
 
 @Composable
 fun IntegrationStatusScreen(
-    onConfigure: (IntegrationProvider) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onConfigure: (IntegrationProvider) -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -31,8 +31,10 @@ fun IntegrationStatusScreen(
         item {
             Column(Modifier.padding(bottom = 8.dp)) {
                 Text("Integrations", style = MaterialTheme.typography.headlineMedium)
-                Text("Connect providers only after reviewing their permissions and privacy settings.",
-                    style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Connect providers only after reviewing their permissions and privacy settings.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         }
         items(IntegrationCatalog.providers, key = { it.id }) { provider ->
@@ -46,8 +48,11 @@ fun IntegrationStatusScreen(
                         IntegrationStatus.NEEDS_ATTENTION -> "Needs attention"
                         IntegrationStatus.DISABLED -> "Disabled"
                     }
-                    Text(label, style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
