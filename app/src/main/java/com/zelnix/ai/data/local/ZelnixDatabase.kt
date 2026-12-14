@@ -8,7 +8,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * App database. Version 2 adds profile-scoped memories. Existing chat data is preserved.
+ * App database. Version 2 adds profile ownership and saved memories without dropping existing chats.
  */
 @Database(
     entities = [ChatEntity::class, MessageEntity::class, MemoryEntity::class],
@@ -25,6 +25,10 @@ abstract class ZelnixDatabase : RoomDatabase() {
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // Existing conversations belong to Owner. ALTER TABLE preserves all rows and
+                // the messages foreign key; dropping/recreating chats here would lose history.
+                db.execSQL("ALTER TABLE chats ADD COLUMN profileId TEXT NOT NULL DEFAULT 'OWNER'")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_chats_profileId ON chats(profileId)")
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS memories (
