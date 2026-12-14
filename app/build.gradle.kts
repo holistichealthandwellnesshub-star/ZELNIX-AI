@@ -61,6 +61,15 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Room writes exported schemas to one shared directory for all build variants.
+// Keep release KSP behind debug KSP so parallel variant compilation cannot read
+// the schema file while the other variant is still writing it.
+tasks.configureEach {
+    if (name == "kspReleaseKotlin") {
+        mustRunAfter("kspDebugKotlin")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
