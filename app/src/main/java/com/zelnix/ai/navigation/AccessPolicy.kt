@@ -14,7 +14,17 @@ object AccessPolicy {
 
     fun isAllowed(route: String, profile: ProfileId): Boolean = when (profile) {
         ProfileId.OWNER -> true
-        ProfileId.GUEST -> route in guestAllowed
+        ProfileId.GUEST -> guestAllowed.any { allowed -> matchesRoute(route, allowed) }
+    }
+
+    private fun matchesRoute(route: String, allowed: String): Boolean = when (allowed) {
+        Routes.CHAT_PATTERN -> route.startsWith("chat/") &&
+            route.removePrefix("chat/").toLongOrNull() != null
+        Routes.VOICE_PATTERN -> route.startsWith("voice/") &&
+            route.removePrefix("voice/").toLongOrNull() != null
+        Routes.FEATURE_PATTERN -> route.startsWith("feature/") &&
+            route.removePrefix("feature/").toIntOrNull() != null
+        else -> route == allowed
     }
 
     /** True when the screens on the back stack no longer belong to the active profile. */
