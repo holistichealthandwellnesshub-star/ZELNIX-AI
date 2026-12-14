@@ -1,0 +1,2 @@
+        @Suppress("UNCHECKED_CAST")
+        Keys.all(profile).forEach { prefs.remove(it as Preferences.Key<Any>) }
