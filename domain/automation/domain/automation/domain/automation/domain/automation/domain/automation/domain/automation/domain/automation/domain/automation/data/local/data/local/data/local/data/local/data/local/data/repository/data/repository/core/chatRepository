@@ -1,0 +1,4 @@
+    // Phase 5: automation
+    val automationHistoryRepository: AutomationHistoryRepository by lazy {
+        RoomAutomationHistoryRepository(database.automationHistoryDao(), profileManager)
+    }
