@@ -49,7 +49,6 @@ import com.zelnix.ai.domain.voice.VoiceConversation
 import com.zelnix.ai.domain.voice.WakeWordListener
 import com.zelnix.ai.domain.voice.WakeWordRunner
 import com.zelnix.ai.service.WakeWordServiceController
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
