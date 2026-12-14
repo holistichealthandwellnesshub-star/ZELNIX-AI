@@ -5,12 +5,14 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "chats")
+/** profileId is a ProfileId name; existing databases migrate their chats to OWNER. */
+@Entity(tableName = "chats", indices = [Index("profileId")])
 data class ChatEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val profileId: String = "OWNER"
 )
 
 /** Messages are deleted automatically when their chat is deleted. */
