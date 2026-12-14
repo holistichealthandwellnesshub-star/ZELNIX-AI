@@ -64,8 +64,11 @@ class ProfileManager(
                 return@withLock DataResult.Failed("Could not switch back to owner mode.")
             }
             _current.value = ProfileId.OWNER
-            purgeGuest()
-            DataResult.Ok(Unit)
+            when (purgeGuest()) {
+                is DataResult.Ok -> DataResult.Ok(Unit)
+                is DataResult.Failed ->
+                    DataResult.Failed("Switched to Owner, but could not clear the guest session data.")
+            }
         }
     }
 
