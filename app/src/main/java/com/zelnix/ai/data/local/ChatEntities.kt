@@ -1,5 +1,6 @@
 package com.zelnix.ai.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -12,7 +13,7 @@ data class ChatEntity(
     val title: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val profileId: String = "OWNER"
+    @ColumnInfo(defaultValue = "'OWNER'") val profileId: String = "OWNER"
 )
 
 /** Messages are deleted automatically when their chat is deleted. */
