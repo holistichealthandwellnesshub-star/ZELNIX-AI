@@ -1,0 +1,23 @@
+class FakeAction(
+    override val spec: ActionSpec,
+    private val interpretWith: (Map<String, String>) -> Map<String, String> = { it },
+    private val describeWith: (Map<String, String>) -> String = { "Run ${spec.title}" }
+) : AutomationAction {
+    val runs = mutableListOf<Map<String, String>>()
+    var result: ActionResult = ActionResult.Success("Done")
+    var throwOnRun: Exception? = null
+
+    /** When set, execute waits here after recording the run. */
+    var gate: CompletableDeferred<Unit>? = null
+
+    override fun describe(params: Map<String, String>): String = describeWith(params)
+
+    override fun interpret(raw: Map<String, String>): Map<String, String> = interpretWith(raw)
+
+    override suspend fun execute(params: Map<String, String>): ActionResult {
+        runs.add(params)
+        gate?.await()
+        throwOnRun?.let { throw it }
+        return result
+    }
+}
