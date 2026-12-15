@@ -1,0 +1,7 @@
+    /** Lets an action turn typed words into canonical values first. If it fails, the raw values are used. */
+    private fun interpreted(action: AutomationAction, raw: Map<String, String>): Map<String, String> =
+        try {
+            action.interpret(raw)
+        } catch (e: Exception) {
+            raw
+        }
