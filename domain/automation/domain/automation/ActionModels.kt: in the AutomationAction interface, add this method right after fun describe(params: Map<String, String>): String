@@ -1,0 +1,5 @@
+    /**
+     * Turns what the user typed into the canonical values before validation, for example "wi fi"
+     * into "Wi-Fi". Must not throw. The default changes nothing.
+     */
+    fun interpret(raw: Map<String, String>): Map<String, String> = raw
