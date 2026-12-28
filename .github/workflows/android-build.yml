@@ -6,6 +6,7 @@ on:
       - main
       - repair/phase2-normalization-v2
       - repair/phase3-source-normalized
+      - repair/phases-1-4-safe-build
       - phase3/batch2-voice-conversation
   pull_request:
     branches:

@@ -11,10 +11,14 @@ import com.zelnix.ai.data.remote.NetworkFactory
 import com.zelnix.ai.data.remote.elevenlabs.ElevenLabsClient
 import com.zelnix.ai.data.remote.gemini.GeminiClient
 import com.zelnix.ai.data.remote.openai.OpenAiClient
+import com.zelnix.ai.data.repository.DataStoreActiveProfileStore
 import com.zelnix.ai.data.repository.DataStoreAiSettingsRepository
+import com.zelnix.ai.data.repository.DataStoreMemorySettingsRepository
 import com.zelnix.ai.data.repository.DataStoreVoiceSettingsRepository
 import com.zelnix.ai.data.repository.DataStoreWakeSettingsRepository
 import com.zelnix.ai.data.repository.RoomChatRepository
+import com.zelnix.ai.data.repository.RoomMemoryRepository
+import com.zelnix.ai.data.repository.RoomProfileDataCleaner
 import com.zelnix.ai.data.security.EncryptedSecretStore
 import com.zelnix.ai.data.security.SharedPreferencesStorage
 import com.zelnix.ai.data.security.keystoreSecretCipher
@@ -24,9 +28,14 @@ import com.zelnix.ai.data.voice.AndroidSpeechToText
 import com.zelnix.ai.data.voice.AndroidTextToSpeech
 import com.zelnix.ai.domain.ai.AiRouter
 import com.zelnix.ai.domain.chat.ChatEngine
+import com.zelnix.ai.domain.chat.PromptAddons
+import com.zelnix.ai.domain.memory.MemoryManager
 import com.zelnix.ai.domain.permission.PermissionChecker
+import com.zelnix.ai.domain.profile.ProfileManager
 import com.zelnix.ai.domain.repository.AiSettingsRepository
 import com.zelnix.ai.domain.repository.ChatRepository
+import com.zelnix.ai.domain.repository.MemoryRepository
+import com.zelnix.ai.domain.repository.MemorySettingsRepository
 import com.zelnix.ai.domain.repository.SecretStore
 import com.zelnix.ai.domain.repository.VoiceSettingsRepository
 import com.zelnix.ai.domain.repository.WakeSettingsRepository
@@ -39,11 +48,19 @@ import com.zelnix.ai.domain.voice.TextToSpeechPort
 import com.zelnix.ai.domain.voice.VoiceConversation
 import com.zelnix.ai.domain.voice.WakeWordListener
 import com.zelnix.ai.domain.voice.WakeWordRunner
+import com.zelnix.ai.service.WakeWordServiceController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** Manual dependency container (composition root). */
 class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val secretStore: SecretStore by lazy {
         EncryptedSecretStore(SharedPreferencesStorage(appContext), keystoreSecretCipher())
@@ -51,7 +68,42 @@ class AppContainer(context: Context) {
 
     private val database: ZelnixDatabase by lazy { ZelnixDatabase.build(appContext) }
 
-    val chatRepository: ChatRepository by lazy { RoomChatRepository(database.chatDao()) }
+    // Phase 4: isolate chat, memory and settings by active profile.
+    private val profileDataStore: DataStore<Preferences> by lazy {
+        DataStoreActiveProfileStore.createDataStore(CoroutineScope(Dispatchers.IO + SupervisorJob())) {
+            appContext.preferencesDataStoreFile("profile")
+        }
+    }
+
+    val profileManager: ProfileManager by lazy {
+        ProfileManager(
+            store = DataStoreActiveProfileStore(profileDataStore),
+            cleaner = RoomProfileDataCleaner(database),
+            scope = appScope
+        )
+    }
+
+    val chatRepository: ChatRepository by lazy {
+        RoomChatRepository(database.chatDao(), profileManager)
+    }
+
+    private val memoryDataStore: DataStore<Preferences> by lazy {
+        PreferenceDataStoreFactory.create(
+            produceFile = { appContext.preferencesDataStoreFile("memory_settings") }
+        )
+    }
+
+    val memorySettingsRepository: MemorySettingsRepository by lazy {
+        DataStoreMemorySettingsRepository(memoryDataStore, profileManager)
+    }
+
+    val memoryRepository: MemoryRepository by lazy {
+        RoomMemoryRepository(database.memoryDao(), database.chatDao(), profileManager)
+    }
+
+    val memoryManager: MemoryManager by lazy {
+        MemoryManager(memoryRepository, memorySettingsRepository)
+    }
 
     private val settingsDataStore: DataStore<Preferences> by lazy {
         PreferenceDataStoreFactory.create(
@@ -76,7 +128,13 @@ class AppContainer(context: Context) {
         )
     }
 
-    val chatEngine: ChatEngine by lazy { ChatEngine(chatRepository, aiRouter) }
+    val chatEngine: ChatEngine by lazy {
+        ChatEngine(
+            chats = chatRepository,
+            router = aiRouter,
+            addons = PromptAddons { chatId, _ -> memoryManager.promptBlock(chatId) }
+        )
+    }
 
     // Phase 3: voice
     val permissionChecker: PermissionChecker by lazy { AndroidPermissionChecker(appContext) }
@@ -112,7 +170,6 @@ class AppContainer(context: Context) {
         )
     }
 
-    // Phase 3: conversation and wake word. One shared conversation, so only one owner uses the microphone.
     private val wakeDataStore: DataStore<Preferences> by lazy {
         PreferenceDataStoreFactory.create(
             produceFile = { appContext.preferencesDataStoreFile("wake_settings") }
@@ -144,5 +201,15 @@ class AppContainer(context: Context) {
 
     val wakeWordRunner: WakeWordRunner by lazy {
         WakeWordRunner(listener = wakeWordListener, conversation = voiceConversation)
+    }
+
+    /** Start profile observation once from Application.onCreate. */
+    fun start() {
+        appScope.launch {
+            profileManager.current.filterNotNull().collect {
+                WakeWordServiceController.stop(appContext)
+                voiceConversation.useChat(null)
+            }
+        }
     }
 }

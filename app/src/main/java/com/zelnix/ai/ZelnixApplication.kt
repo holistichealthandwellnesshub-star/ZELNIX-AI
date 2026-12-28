@@ -8,6 +8,11 @@ import com.zelnix.ai.core.AppContainer
 /** Application entry point. Owns the dependency container. */
 class ZelnixApplication : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        container.start()
+    }
 }
 
 /** Gives ViewModel factories access to the [ZelnixApplication] instance. */

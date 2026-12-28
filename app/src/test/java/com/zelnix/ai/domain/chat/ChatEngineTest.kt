@@ -57,6 +57,20 @@ class ChatEngineTest {
     }
 
     @Test
+    fun promptAddonIsIncludedInTheSystemPrompt() {
+        val withAddon = ChatEngine(
+            repo,
+            router,
+            PromptAddons { _, userText -> "Saved context for: $userText" }
+        )
+
+        runBlocking { withAddon.send(null, "What do you remember?") }
+
+        val prompt = openAi.lastRequest?.systemPrompt.orEmpty()
+        assertTrue(prompt.contains("Saved context for: What do you remember?"))
+    }
+
+    @Test
     fun failedCallKeepsTheUserMessageAndStoresNoAssistantMessage() {
         openAi.result = serverError
         val failed = runBlocking { engine.send(null, "Hi") } as ChatOutcome.AiFailed

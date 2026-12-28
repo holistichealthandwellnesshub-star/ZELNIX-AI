@@ -22,6 +22,12 @@ object Routes {
     /** Placeholder id meaning "a chat that does not exist yet". */
     const val NEW_CHAT_ID = -1L
 
+    /** Every registered navigation destination, including parameterised route templates. */
+    val ALL: List<String> = listOf(
+        DASHBOARD, SETTINGS, AI_SETTINGS, CHAT_LIST, CHAT_PATTERN, VOICE_PATTERN,
+        VOICE_SETTINGS, PERMISSIONS, WAKE_WORD, FEATURE_PATTERN
+    )
+
     /** Route for the detail screen of feature [featureId] (1 to 44). */
     fun feature(featureId: Int): String = "feature/$featureId"
 

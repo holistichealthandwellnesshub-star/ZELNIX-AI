@@ -12,48 +12,61 @@ import com.zelnix.ai.domain.model.chat.ChatMessage
 import com.zelnix.ai.domain.model.chat.ChatRole
 import com.zelnix.ai.domain.model.chat.ChatSession
 import com.zelnix.ai.domain.model.chat.ChatTitles
+import com.zelnix.ai.domain.profile.ProfileManager
 import com.zelnix.ai.domain.repository.ChatRepository
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
-/** [ChatRepository] backed by Room. [now] is injectable so ordering can be tested. */
+/** Chat storage restricted to the active profile. */
 class RoomChatRepository(
     private val dao: ChatDao,
+    private val profiles: ProfileManager,
     private val now: () -> Long = { System.currentTimeMillis() }
 ) : ChatRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeChats(query: String): Flow<List<ChatSession>> {
         val trimmed = query.trim()
-        val source = if (trimmed.isEmpty()) {
-            dao.observeChats()
-        } else {
-            dao.searchChats(LikeEscape.escape(trimmed))
+        return profiles.current.filterNotNull().flatMapLatest { profile ->
+            val source = if (trimmed.isEmpty()) {
+                dao.observeChatsForProfile(profile.name)
+            } else {
+                dao.searchChatsForProfile(profile.name, LikeEscape.escape(trimmed))
+            }
+            source.map { rows -> rows.map { it.toDomain() } }
         }
-        return source.map { rows -> rows.map { it.toDomain() } }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeMessages(chatId: Long): Flow<List<ChatMessage>> =
-        dao.observeMessages(chatId).map { rows -> rows.mapNotNull { it.toDomain() } }
-
-    override suspend fun getChat(chatId: Long): ChatSession? =
-        try {
-            dao.getChat(chatId)?.toDomain()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: SQLiteException) {
-            null
-        } catch (e: IllegalStateException) {
-            null
+        profiles.current.filterNotNull().flatMapLatest { profile ->
+            dao.observeMessagesForProfile(chatId, profile.name)
+                .map { rows -> rows.mapNotNull { it.toDomain() } }
         }
 
+    override suspend fun getChat(chatId: Long): ChatSession? = try {
+        dao.getChatForProfile(chatId, profiles.awaitProfile().name)?.toDomain()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: SQLiteException) {
+        null
+    } catch (e: IllegalStateException) {
+        null
+    }
+
     override suspend fun createChat(title: String?): DataResult<Long> = safeDb {
+        val profile = profiles.awaitProfile()
         val time = now()
         dao.insertChat(
             ChatEntity(
                 title = ChatTitles.clean(title) ?: ChatTitles.DEFAULT,
                 createdAt = time,
-                updatedAt = time
+                updatedAt = time,
+                profileId = profile.name
             )
         )
     }
@@ -66,8 +79,8 @@ class RoomChatRepository(
         model: String?
     ): DataResult<Long> {
         if (content.isBlank()) return DataResult.Failed("The message is empty.")
-        return safeDb {
-            dao.addMessage(
+        val result = safeDb {
+            dao.addMessageForProfile(
                 MessageEntity(
                     chatId = chatId,
                     role = role.name,
@@ -75,23 +88,37 @@ class RoomChatRepository(
                     createdAt = now(),
                     provider = provider?.name,
                     model = model
-                )
+                ),
+                profiles.awaitProfile().name
             )
+        }
+        return when (result) {
+            is DataResult.Ok ->
+                result.value?.let { DataResult.Ok(it) }
+                    ?: DataResult.Failed("That chat is not available.")
+            is DataResult.Failed -> result
         }
     }
 
     override suspend fun renameChat(chatId: Long, title: String): DataResult<Unit> {
         val clean = ChatTitles.clean(title) ?: return DataResult.Failed("The title cannot be empty.")
-        return requireChanged(safeDb { dao.renameChat(chatId, clean, now()) })
+        return requireChanged(
+            safeDb {
+                dao.renameChatForProfile(chatId, clean, now(), profiles.awaitProfile().name)
+            }
+        )
     }
 
     override suspend fun deleteChat(chatId: Long): DataResult<Unit> =
-        requireChanged(safeDb { dao.deleteChat(chatId) })
+        requireChanged(safeDb { dao.deleteChatForProfile(chatId, profiles.awaitProfile().name) })
 
     override suspend fun deleteMessage(messageId: Long): DataResult<Unit> =
-        requireChanged(safeDb { dao.deleteMessage(messageId) })
+        requireChanged(safeDb { dao.deleteMessageForProfile(messageId, profiles.awaitProfile().name) })
 
-    override suspend fun deleteAllChats(): DataResult<Unit> = safeDb { dao.deleteAllChats() }
+    override suspend fun deleteAllChats(): DataResult<Unit> = safeDb {
+        dao.deleteAllChatsForProfile(profiles.awaitProfile().name)
+        Unit
+    }
 
     private fun requireChanged(result: DataResult<Int>): DataResult<Unit> = when (result) {
         is DataResult.Ok ->
