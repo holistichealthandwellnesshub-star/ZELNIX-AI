@@ -52,6 +52,7 @@ jobs:
           profile: pixel_2
           script: ./gradlew --no-build-cache connectedDebugAndroidTest --rerun-tasks
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: zelnix-ai-debug-apk
@@ -59,6 +60,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload unsigned release APK
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: zelnix-ai-release-unsigned-apk
