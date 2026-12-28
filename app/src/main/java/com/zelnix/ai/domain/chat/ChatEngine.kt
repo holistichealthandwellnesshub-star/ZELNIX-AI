@@ -39,6 +39,7 @@ sealed interface ChatOutcome {
 class ChatEngine(
     private val chats: ChatRepository,
     private val router: AiRouter,
+    private val addons: PromptAddons = PromptAddons { _, _ -> null },
     private val intents: IntentEngine = IntentEngine(),
     private val maxContextTokens: Int = DEFAULT_MAX_CONTEXT_TOKENS
 ) {
@@ -91,7 +92,19 @@ class ChatEngine(
     ): ChatOutcome {
         val intent = intents.classify(context.last().content)
         val aiMessages = ContextWindow.build(context, maxContextTokens)
-        val system = NexoraPrompts.systemPrompt(intent)
+        val baseSystem = NexoraPrompts.systemPrompt(intent)
+        val addon = try {
+            addons.build(chatId, context.last().content)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val system = if (addon.isNullOrBlank()) {
+            baseSystem
+        } else {
+            "$baseSystem\n\n$addon"
+        }
 
         return when (val result = router.send(aiMessages, system)) {
             is AiResult.Failure -> ChatOutcome.AiFailed(chatId, result.error)
